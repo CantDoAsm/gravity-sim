@@ -26,8 +26,10 @@ resolve_collision :: proc(p1: Particle, p2: Particle) -> Particle {
 	pos := (p1.pos * p1.mass + p2.pos * p2.mass) / mass
 	vel := (p1.vel * p1.mass + p2.vel * p2.mass) / mass
 	radius := math.sqrt_f32(p1.radius * p1.radius + p2.radius * p2.radius)
+	trail := p1.mass >= p2.mass ? p1.trail : p2.trail
 	color := rl.ColorLerp(p1.color, p2.color, p2.mass / mass)
-	return Particle{radius, mass, pos, vel, color}
+
+	return Particle{radius, mass, pos, vel, trail, color}
 }
 
 merge_collisions :: proc(particles: ^[dynamic]Particle) {
