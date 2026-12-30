@@ -17,14 +17,13 @@ update_camera_particle :: proc(cam: ^rl.Camera2D, target: rl.Vector2, radius: f3
 
 }
 
-update_camera_kb :: proc(camera: ^rl.Camera2D) {
-	if rl.IsKeyDown(rl.KeyboardKey.LEFT) do camera.target.x -= 2
-	if rl.IsKeyDown(rl.KeyboardKey.RIGHT) do camera.target.x += 2
-	if rl.IsKeyDown(rl.KeyboardKey.UP) do camera.target.y -= 2
-	if rl.IsKeyDown(rl.KeyboardKey.DOWN) do camera.target.y += 2
+update_camera_kb :: proc(camera: ^rl.Camera2D, speed: f32) {
+	if rl.IsKeyDown(rl.KeyboardKey.LEFT) do camera.target.x -= speed
+	if rl.IsKeyDown(rl.KeyboardKey.RIGHT) do camera.target.x += speed
+	if rl.IsKeyDown(rl.KeyboardKey.UP) do camera.target.y -= speed
+	if rl.IsKeyDown(rl.KeyboardKey.DOWN) do camera.target.y += speed
 	if rl.IsKeyPressed(rl.KeyboardKey.A) do camera.zoom += 0.2
 	if rl.IsKeyPressed(rl.KeyboardKey.S) do camera.zoom -= 0.2
-	rl.BeginDrawing()
 }
 update_camera :: proc {
 	update_camera_kb,

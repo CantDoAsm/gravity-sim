@@ -1,4 +1,6 @@
 package main
+
+import "core:math"
 import rl "vendor:raylib"
 
 TRAIL_LEN :: 60
@@ -36,6 +38,28 @@ update_particle :: proc(p: ^Particle, accel: rl.Vector2, dt: f32) {
 	p.trail.head = (p.trail.head + 1) % TRAIL_LEN
 	p.trail.count = min(p.trail.count + 1, TRAIL_LEN)
 }
+
+add_galaxy :: proc(
+	particles: ^[dynamic]Particle,
+	center, drift: rl.Vector2,
+	core_mass, inner, outer: f32,
+	stars: int,
+	core_color, arm_color: rl.Color,
+) {
+	append(particles, Particle{inner * 0.4, core_mass, center, drift, {}, core_color})
+
+	for i in 0 ..< stars {
+		t := f32(i) / f32(stars) // 0 at the inner edge, near 1 at the outer
+		r := inner + (outer - inner) * t
+		jitter := f32(i % 11 - 5) * 0.09
+		th := f32(i % 2) * math.PI - 3 * t + jitter // two spiral arms
+		dir := rl.Vector2{math.cos(th), math.sin(th)}
+		vel := drift + rl.Vector2{-dir.y, dir.x} * math.sqrt(G * core_mass / r)
+		color := rl.ColorLerp(core_color, arm_color, min(t * 2, 1))
+		append(particles, Particle{1.5, 1, center + dir * r, vel, {}, color})
+	}
+}
+
 
 draw_trail :: proc(p: Particle) {
 	start := (p.trail.head - p.trail.count + TRAIL_LEN) % TRAIL_LEN
