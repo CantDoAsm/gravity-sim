@@ -37,3 +37,9 @@ Press Enter to confirm each field. Invalid input characters are ignored. The
 particle is added when `vel.y` is confirmed; Escape cancels until both radius
 and mass are set, then adds the particle with any unfinished fields left at
 their defaults (zero velocity and gray color).
+
+While paused, choose **Save simulation** to save the current particles in
+`saves/`. Choose an existing save to overwrite it, or choose **Create new file**
+and enter a name; the `.grav` extension is added automatically. From the main
+menu, choose **Load from save** to load a saved particle set. Save files store
+particle positions, velocities, masses, radii, and colors.

@@ -12,6 +12,9 @@ Sim_State_Type :: enum {
 	Simulation,
 	Pause,
 	Particle_Prompt,
+	Save_Menu,
+	Load_Menu,
+	Save_Name_Prompt,
 }
 
 Particle_Prompt_Field :: enum {
@@ -30,6 +33,10 @@ Sim_State :: struct {
 	font:         rl.Font,
 	menu:         Menu,
 	pause_menu:   Menu,
+	save_menu:    Menu,
+	load_menu:    Menu,
+	return_state: Sim_State_Type,
+	status_message: string,
 	camera:       rl.Camera2D,
 	camera_speed: f32,
 	time_scale:   f32,
@@ -83,6 +90,15 @@ init_sim :: proc(sim: ^Sim_State) {
 	)
 	append(
 		&sim.menu.items,
+		Menu_Item{
+			type = .Open_Load_Menu,
+			title = "Load from save",
+			color = rl.BLACK,
+			font_size = ITEM_SIZE,
+		},
+	)
+	append(
+		&sim.menu.items,
 		Menu_Item{type = .Exit, title = "Exit", color = rl.BLACK, font_size = ITEM_SIZE},
 	)
 	// initalise pause menu
@@ -98,12 +114,27 @@ init_sim :: proc(sim: ^Sim_State) {
 	)
 	append(
 		&sim.pause_menu.items,
+		Menu_Item{
+			type = .Open_Save_Menu,
+			title = "Save simulation",
+			color = rl.BLACK,
+			font_size = ITEM_SIZE,
+		},
+	)
+	append(
+		&sim.pause_menu.items,
 		Menu_Item{type = .Exit, title = "Exit", color = rl.BLACK, font_size = ITEM_SIZE},
 	)
+	sim.save_menu.title = Menu_Item{title = "Save Simulation", color = rl.SKYBLUE, font_size = TITLE_FONT_SIZE}
+	sim.load_menu.title = Menu_Item{title = "Load from Save", color = rl.BLUE, font_size = TITLE_FONT_SIZE}
 }
 deinit_sim :: proc(sim: ^Sim_State) {
+	clear_menu_items(&sim.save_menu)
+	clear_menu_items(&sim.load_menu)
 	delete(sim.menu.items)
 	delete(sim.pause_menu.items)
+	delete(sim.save_menu.items)
+	delete(sim.load_menu.items)
 	rl.UnloadFont(sim.font)
 	delete(sim.particles)
 }

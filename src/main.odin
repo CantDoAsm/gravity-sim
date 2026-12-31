@@ -39,6 +39,7 @@ main :: proc() {
 			{
 				update_menu(&sim.menu, &sim)
 				draw_menu(sim.font, &sim.menu, sim.state)
+				draw_status_message(&sim)
 			}
 
 		case .Pause:
@@ -46,11 +47,35 @@ main :: proc() {
 				draw_sim(&sim)
 				update_menu(&sim.pause_menu, &sim)
 				draw_menu(sim.font, &sim.pause_menu, sim.state)
+				draw_status_message(&sim)
 			}
 		case .Particle_Prompt:
 			{
 				draw_sim(&sim)
 				get_particle(&sim)
+			}
+		case .Save_Menu:
+			{
+				draw_sim(&sim)
+				update_menu(&sim.save_menu, &sim)
+				draw_menu(sim.font, &sim.save_menu, sim.return_state)
+				draw_status_message(&sim)
+			}
+		case .Load_Menu:
+			{
+				if sim.return_state == .Pause {
+					draw_sim(&sim)
+				} else {
+					rl.ClearBackground(rl.BLACK)
+				}
+				update_menu(&sim.load_menu, &sim)
+				draw_menu(sim.font, &sim.load_menu, sim.return_state)
+				draw_status_message(&sim)
+			}
+		case .Save_Name_Prompt:
+			{
+				draw_sim(&sim)
+				prompt_save_name(&sim)
 			}
 		}
 		rl.EndDrawing()

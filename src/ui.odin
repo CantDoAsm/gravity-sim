@@ -1,10 +1,25 @@
 package main
+import "core:strings"
 import rl "vendor:raylib"
 HUD_COLOR :: rl.DARKGREEN
 HUD_X_OFFSET :: 10
 HUD_Y_OFFSET :: 10
 HUD_FONT_SIZE :: 24
 HUD_LINE_SPACING :: HUD_FONT_SIZE + 4
+
+draw_status_message :: proc(sim: ^Sim_State) {
+	if sim.status_message == "" do return
+	message := strings.clone_to_cstring(sim.status_message)
+	defer delete(([^]u8)(message)[:len(sim.status_message)+1])
+	rl.DrawTextEx(
+		sim.font,
+		message,
+		rl.Vector2{20, f32(rl.GetScreenHeight() - 45)},
+		24,
+		TEXT_SPACING,
+		rl.WHITE,
+	)
+}
 
 draw_hud :: proc(sim: ^Sim_State) {
 	if sim.show_hud {
@@ -92,6 +107,67 @@ parse_prompt_color :: proc(input: string) -> (rl.Color, bool) {
 clear_prompt_input :: proc(sim: ^Sim_State) {
 	sim.prompt_input = {}
 	sim.prompt_input_len = 0
+}
+
+prompt_save_name :: proc(sim: ^Sim_State) {
+	if rl.IsKeyPressed(rl.KeyboardKey.ESCAPE) {
+		clear_prompt_input(sim)
+		sim.state = .Save_Menu
+		return
+	}
+
+	if rl.IsKeyPressed(rl.KeyboardKey.BACKSPACE) && sim.prompt_input_len > 0 {
+		sim.prompt_input_len -= 1
+		sim.prompt_input[sim.prompt_input_len] = 0
+	}
+
+	for {
+		ch := rl.GetCharPressed()
+		if ch == 0 do break
+		if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == ' ' || ch == '_' || ch == '-' || ch == '.' {
+			if sim.prompt_input_len < len(sim.prompt_input) - 1 {
+				sim.prompt_input[sim.prompt_input_len] = u8(ch)
+				sim.prompt_input_len += 1
+				sim.prompt_input[sim.prompt_input_len] = 0
+			}
+		}
+	}
+
+	if rl.IsKeyPressed(rl.KeyboardKey.ENTER) {
+		name := string(sim.prompt_input[:sim.prompt_input_len])
+		if name != "" && name != "." && name != ".." {
+			file_name, err := strings.concatenate({name, SAVE_EXTENSION})
+			if err == nil {
+				_ = menu_save_file(sim, file_name)
+				delete(file_name)
+			} else {
+				sim.status_message = "Could not create the save file name."
+			}
+		} else {
+			sim.status_message = "Enter a valid save name."
+		}
+	}
+
+	rl.DrawTextEx(
+		sim.font,
+		"Create new save",
+		rl.Vector2{20, 20},
+		36,
+		TEXT_SPACING,
+		rl.WHITE,
+	)
+	rl.DrawTextEx(
+		sim.font,
+		"Enter a name (the .grav extension is added automatically):",
+		rl.Vector2{20, 80},
+		24,
+		TEXT_SPACING,
+		rl.WHITE,
+	)
+	input := strings.clone_to_cstring(string(sim.prompt_input[:sim.prompt_input_len]))
+	defer delete(([^]u8)(input)[:sim.prompt_input_len+1])
+	rl.DrawTextEx(sim.font, input, rl.Vector2{20, 125}, 30, TEXT_SPACING, rl.SKYBLUE)
+	draw_status_message(sim)
 }
 
 add_prompt_particle :: proc(sim: ^Sim_State) {
