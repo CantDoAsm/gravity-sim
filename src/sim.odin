@@ -7,6 +7,10 @@ ITEM_SIZE :: 60
 FONT_PATH :: "../assets/font.ttf"
 CAM_SPEED_UNIT :: 2
 SIM_SPEED_UNIT :: 60
+BACKGROUND_COLOR :: rl.Color{11, 16, 32, 255}
+CURSOR_SIZE :: 4
+CURSOR_COLOR :: rl.Color{255,255,255,240}
+
 Sim_State_Type :: enum {
 	Main_Menu,
 	Simulation,
@@ -41,6 +45,8 @@ Sim_State :: struct {
 	camera_speed: f32,
 	time_scale:   f32,
 	dt:           f32,
+	follow_particle: int,
+	cursor:       rl.Rectangle,
 	prompt_mouse_position: rl.Vector2,
 	prompt_field: Particle_Prompt_Field,
 	prompt_input: [65]u8,
@@ -51,11 +57,19 @@ Sim_State :: struct {
 	prompt_color: rl.Color,
 	prompt_radius_entered: bool,
 	prompt_mass_entered: bool,
+
 }
 
 init_sim :: proc(sim: ^Sim_State) {
 	sim.state = .Main_Menu
+	sim.cursor = rl.Rectangle{
+		x = (f32(rl.GetScreenWidth()) - CURSOR_SIZE) / 2,
+		y = (f32(rl.GetScreenHeight()) - CURSOR_SIZE) / 2,
+		width = CURSOR_SIZE,
+		height = CURSOR_SIZE,
+	}
 	sim.time_stopped = true
+	sim.follow_particle = -1
 	sim.show_hud = true
 	sim.time_scale = 240
 	sim.camera = rl.Camera2D {
@@ -67,8 +81,8 @@ init_sim :: proc(sim: ^Sim_State) {
 	sim.camera_speed = 5
 
 	// init particles
-	add_galaxy(&sim.particles, {300, 300}, {0, 0}, 200000, 50, 220, 300, rl.GOLD, rl.VIOLET)
-	add_galaxy(&sim.particles, {-350, 300}, {0, -56}, 5000, 18, 65, 140, rl.WHITE, rl.SKYBLUE)
+	//add_galaxy(&sim.particles, {300, 300}, {0, 0}, 200000, 50, 220, 300, rl.GOLD, rl.VIOLET)
+	//add_galaxy(&sim.particles, {-350, 300}, {0, -56}, 5000, 18, 65, 140, rl.WHITE, rl.SKYBLUE)
 	add_galaxy(&sim.particles, {950, 300}, {0, 56}, 5000, 18, 65, 140, rl.YELLOW, rl.RED)
 	// set font
 	sim.font = rl.LoadFont(FONT_PATH)
@@ -140,17 +154,22 @@ deinit_sim :: proc(sim: ^Sim_State) {
 }
 
 draw_sim :: proc(sim: ^Sim_State) {
-	rl.ClearBackground(rl.BLACK)
+	sim.cursor.x = (f32(rl.GetScreenWidth()) - sim.cursor.width) / 2
+	sim.cursor.y = (f32(rl.GetScreenHeight()) - sim.cursor.height) / 2
+	rl.ClearBackground(BACKGROUND_COLOR)
 	draw_hud(sim)
 	rl.BeginMode2D(sim.camera)
 	draw_particles(sim.particles)
 	rl.EndMode2D()
+	if sim.follow_particle < 0 {
+		rl.DrawRectangleRec(sim.cursor, CURSOR_COLOR)
+	}
 }
 update_time_scale :: proc(time_scale: ^f32) {
 	if rl.IsKeyPressed(rl.KeyboardKey.Q) {
 		time_scale^ += SIM_SPEED_UNIT
 	}
-	if rl.IsKeyPressed(rl.KeyboardKey.W) && time_scale^ != 0.0 {
+	if rl.IsKeyPressed(rl.KeyboardKey.W) && time_scale^ > 60.0 {
 		time_scale^ -= SIM_SPEED_UNIT
 	}
 	if (time_scale^ == 0) {
@@ -168,6 +187,23 @@ update_camera_speed :: proc(camear_speed: ^f32) {
 }
 
 simulate :: proc(simulation: ^Sim_State) {
+	if rl.IsKeyPressed(rl.KeyboardKey.F) {
+		if simulation.follow_particle >= 0 {
+			simulation.follow_particle = -1
+		} else {
+			cursor_screen := rl.Vector2{
+				f32(rl.GetScreenWidth()) / 2,
+				f32(rl.GetScreenHeight()) / 2,
+			}
+			cursor_world := rl.GetScreenToWorld2D(cursor_screen, simulation.camera)
+			for particle, i in simulation.particles {
+				if rl.CheckCollisionPointCircle(cursor_world, particle.pos, particle.radius) {
+					simulation.follow_particle = i
+					break
+				}
+			}
+		}
+	}
 	if rl.IsKeyPressed(rl.KeyboardKey.SPACE) {
 		simulation.time_stopped = !simulation.time_stopped
 	}
@@ -194,5 +230,11 @@ simulate :: proc(simulation: ^Sim_State) {
 	update_camera_speed(&simulation.camera_speed)
 	simulation.dt = (simulation.time_stopped) ? 0 : 1.0 / simulation.time_scale
 	update_particles(&simulation.particles, simulation.dt)
-	update_camera(&simulation.camera, simulation.camera_speed)
+	if simulation.follow_particle >= 0 && simulation.follow_particle < len(simulation.particles) {
+		particle := simulation.particles[simulation.follow_particle]
+		update_camera_particle(&simulation.camera, particle.pos, particle.radius, rl.GetFrameTime())
+	} else {
+		simulation.follow_particle = -1
+	}
+	update_camera_kb(&simulation.camera, simulation.camera_speed, simulation.follow_particle < 0)
 }
