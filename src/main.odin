@@ -2,6 +2,8 @@ package main
 
 import rl "vendor:raylib"
 
+// BUG: the time scale breaks the simulation when under 60
+
 main :: proc() {
 	rl.SetConfigFlags({rl.ConfigFlag.WINDOW_RESIZABLE})
 	rl.InitWindow(800, 600, "const char *title")
@@ -44,6 +46,11 @@ main :: proc() {
 				draw_sim(&sim)
 				update_menu(&sim.pause_menu, &sim)
 				draw_menu(sim.font, &sim.pause_menu, sim.state)
+			}
+		case .Particle_Prompt:
+			{
+				draw_sim(&sim)
+				get_particle(&sim)
 			}
 		}
 		rl.EndDrawing()

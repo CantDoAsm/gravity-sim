@@ -11,6 +11,15 @@ Sim_State_Type :: enum {
 	Main_Menu,
 	Simulation,
 	Pause,
+	Particle_Prompt,
+}
+
+Particle_Prompt_Field :: enum {
+	Radius,
+	Mass,
+	Color,
+	Vel_X,
+	Vel_Y,
 }
 
 Sim_State :: struct {
@@ -24,7 +33,17 @@ Sim_State :: struct {
 	camera:       rl.Camera2D,
 	camera_speed: f32,
 	time_scale:   f32,
-	dt:			  f32,
+	dt:           f32,
+	prompt_mouse_position: rl.Vector2,
+	prompt_field: Particle_Prompt_Field,
+	prompt_input: [65]u8,
+	prompt_input_len: int,
+	prompt_radius: f32,
+	prompt_mass: f32,
+	prompt_velocity: rl.Vector2,
+	prompt_color: rl.Color,
+	prompt_radius_entered: bool,
+	prompt_mass_entered: bool,
 }
 
 init_sim :: proc(sim: ^Sim_State) {
@@ -32,7 +51,7 @@ init_sim :: proc(sim: ^Sim_State) {
 	sim.time_stopped = true
 	sim.show_hud = true
 	sim.time_scale = 240
-	sim.camera = rl.Camera2D{
+	sim.camera = rl.Camera2D {
 		zoom     = 1,
 		rotation = 0,
 		offset   = 0.5,
@@ -97,22 +116,22 @@ draw_sim :: proc(sim: ^Sim_State) {
 	rl.EndMode2D()
 }
 update_time_scale :: proc(time_scale: ^f32) {
-	if rl.IsKeyPressed(rl.KeyboardKey.Q){
+	if rl.IsKeyPressed(rl.KeyboardKey.Q) {
 		time_scale^ += SIM_SPEED_UNIT
 	}
-	if rl.IsKeyPressed(rl.KeyboardKey.W)  && time_scale^ != 0.0{
+	if rl.IsKeyPressed(rl.KeyboardKey.W) && time_scale^ != 0.0 {
 		time_scale^ -= SIM_SPEED_UNIT
 	}
-	if (time_scale^ == 0){
+	if (time_scale^ == 0) {
 		time_scale^ = 1
 	}
 }
 
-update_camera_speed :: proc(camear_speed: ^f32){
-		if rl.IsKeyPressed(rl.KeyboardKey.Z){
+update_camera_speed :: proc(camear_speed: ^f32) {
+	if rl.IsKeyPressed(rl.KeyboardKey.Z) {
 		camear_speed^ += CAM_SPEED_UNIT
 	}
-	if rl.IsKeyPressed(rl.KeyboardKey.X)  && camear_speed^ != CAM_SPEED_UNIT{
+	if rl.IsKeyPressed(rl.KeyboardKey.X) && camear_speed^ != CAM_SPEED_UNIT {
 		camear_speed^ -= CAM_SPEED_UNIT
 	}
 }
@@ -123,6 +142,22 @@ simulate :: proc(simulation: ^Sim_State) {
 	}
 	if rl.IsKeyPressed(rl.KeyboardKey.F3) {
 		simulation.show_hud = !simulation.show_hud
+	}
+	if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
+		simulation.prompt_mouse_position = rl.GetScreenToWorld2D(
+			rl.GetMousePosition(),
+			simulation.camera,
+		)
+		simulation.prompt_field = .Radius
+		simulation.prompt_input = {}
+		simulation.prompt_input_len = 0
+		simulation.prompt_radius = 0
+		simulation.prompt_mass = 0
+		simulation.prompt_velocity = {}
+		simulation.prompt_color = rl.GRAY
+		simulation.prompt_radius_entered = false
+		simulation.prompt_mass_entered = false
+		simulation.state = .Particle_Prompt
 	}
 	update_time_scale(&simulation.time_scale)
 	update_camera_speed(&simulation.camera_speed)

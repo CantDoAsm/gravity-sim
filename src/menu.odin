@@ -55,7 +55,7 @@ update_menu :: proc(menu: ^Menu, sim_state: ^Sim_State) {
 draw_menu :: proc(font: rl.Font, menu: ^Menu, current_state: Sim_State_Type) {
 
 	// clear the background when in the main menu
-	if !(current_state == .Pause) {
+	if (current_state == .Main_Menu) {
 		rl.ClearBackground(rl.BLACK)
 	}
 	draw_color := rl.BLACK
